@@ -1,0 +1,24 @@
+{
+  "name": "aurora",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mobile": "vite --mode mobile",
+    "build": "npm run build:web && npm run build:mobile",
+    "build:web": "tsc --noEmit && vite build",
+    "build:mobile": "tsc --noEmit && vite build --mode mobile",
+    "preview": "vite preview",
+    "preview:mobile": "vite preview --mode mobile",
+    "icons": "node scripts/make-icons.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
