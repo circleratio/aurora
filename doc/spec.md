@@ -392,6 +392,8 @@ Android版は `.github/workflows/android.yml` で作る。
 | `main` へのpush、Pull Request | テストの後にAPKを作り、Actionsの成果物として保存する。鍵のSecretsがなければデバッグ鍵で署名する |
 | `v` で始まるタグのpush | タグが `v` + `package.json` の版番号と一致し、鍵のSecretsがそろっている場合だけ、固定鍵で署名したAPKを `aurora-<版番号>.apk` としてGitHub Releasesに公開する。どちらかを満たさない場合は失敗させる |
 
+`package.json` の版番号が `x.y.z`（数字だけ）の形でない場合は、ビルドせずに失敗させる。版番号はファイル名に使うためである。
+
 Secretsは `ANDROID_KEYSTORE_BASE64`（鍵ファイルをBase64にしたもの）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` の4つとする。ビルドにはJava 21とAndroid SDKを使う。
 
 バージョンは `package.json` だけで管理する。Android版の版名と版コードも、`android/app/build.gradle` がビルド時に `package.json` から求める。
