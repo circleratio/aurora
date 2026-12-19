@@ -8,6 +8,7 @@ import { element, factsHtml } from '../core/view/dom';
 import { explain } from '../core/view/explanation';
 import { createSkyView } from '../core/view/sky';
 import { createSpectrumView } from '../core/view/spectrum';
+import { isNativeApp } from './platform';
 
 const TABS = ['controls', 'cross', 'comparison', 'spectrum'] as const;
 type Tab = (typeof TABS)[number];
@@ -79,7 +80,8 @@ window.addEventListener('resize', store.refresh);
 
 open('controls');
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// The Android app bundles every file, so a cache would only delay updates there.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   navigator.serviceWorker.register('./sw.js').catch((error: unknown) => {
     console.warn('Offline support is unavailable:', error);
   });

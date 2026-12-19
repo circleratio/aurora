@@ -13,9 +13,14 @@
     "preview": "vite preview",
     "preview:mobile": "vite preview --mode mobile",
     "icons": "node scripts/make-icons.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "android:sync": "npm run build:mobile && cap sync android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleRelease"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

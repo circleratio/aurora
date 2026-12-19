@@ -4,7 +4,7 @@
 
 ## 依存関係
 
-ステップ1から13まで、番号順に進める。ステップ1〜9はWeb版、10〜13はスマホ版を対象とする。
+ステップ1から18まで、番号順に進める。ステップ1〜9はWeb版、10〜13はスマホ版、14〜18はAndroid版を対象とする。
 
 - ステップ2〜4の物理計算は、画面より先に完成させる
 - ステップ6の4つの表示は互いに独立しており、順序を入れ替えられる
@@ -93,3 +93,36 @@ npm run preview:mobile
 3. 一度開いた後にサーバーを止め、ポートが閉じたことを確かめてから開き直しても、起動して操作できる
 4. 新しい版をビルドして開き直すと、次の起動で切り替わる
 5. 実機のiPhoneとAndroidで、ホーム画面への追加、起動、オフライン動作を確認する
+
+## ステップ14: Capacitorの導入
+
+- やること: Capacitorを導入し、`capacitor.config.ts` を作り、`android/` を生成する。`android/app/build.gradle` で版名と版コードを `package.json` から求め、固定鍵の環境変数があれば署名に使う
+- 完了条件: `npm run android:build` でAPKが出力され、`aapt2 dump badging` などで確かめたアプリID、版名、版コード、最低対応版が設計どおりになる
+
+## ステップ15: Android版での動作の調整
+
+- やること: `src/mobile/platform.ts` を作り、Android版ではService Workerを登録しない。起動画面と背景の色を設定する
+- 完了条件: `platform` のテストが成功し、ブラウザで開いたスマホ版ではService Workerが従来どおり登録される
+
+## ステップ16: アイコン
+
+- やること: `scripts/make-icons.mjs` を拡張し、Android版のアイコンを生成する
+- 完了条件: `npm run icons` で `android/app/src/main/res/mipmap-*` のアイコンが作り直され、Capacitorの標準アイコンが残っていない
+
+## ステップ17: 自動ビルドと公開
+
+- やること: `.github/workflows/android.yml` を作る
+- 完了条件: Pull RequestでAPKが成果物として保存される。タグと版番号が一致しない場合、または鍵のSecretsがない場合は、公開せずに失敗する
+
+## ステップ18: Android版の手動動作確認
+
+```
+npm run android:build
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+1. 機内モードで初回から起動し、4つのタブと観測者の緯度の操作がスマホ版と同じに動く
+2. 状態バーとナビゲーションバーに画面の内容が隠れない。縦向きと横向きの両方で確認する
+3. アイコンと起動画面に、Capacitorの標準画像が出ない
+4. 版番号を上げて同じ鍵で作ったAPKを、削除せずに上書きでインストールできる
+5. GitHub Releasesから端末のブラウザでAPKをダウンロードし、インストールして起動できる

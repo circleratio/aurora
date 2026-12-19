@@ -10,11 +10,13 @@
 |---|---|---|
 | [Web版](https://circleratio.github.io/aurora/) | PC | すべての図を1画面で見比べられる |
 | [スマホ版](https://circleratio.github.io/aurora/mobile/) | スマートフォン | 空を見ながら操作できる。ホーム画面に追加でき、オフラインでも動く |
+| [Android版](https://github.com/circleratio/aurora/releases/latest) | Android 8.0以上 | スマホ版と同じ画面のアプリ。インストールすれば初回から通信なしで動く |
 
 ## 必要環境
 
 - Node.js（v24.21.0で動作を確認）
 - Webブラウザ（PCのChromeで動作を確認。スマートフォンの実機では未確認）
+- Android版を手元で作る場合だけ: Java 21、Android SDK（環境変数 `ANDROID_HOME` で場所を指定）
 
 ## 起動方法
 
@@ -72,6 +74,57 @@ npm run dev:mobile -- --host
 
 この方法ではオフライン動作は試せません。別の場所に公開する場合は、`dist/mobile/` をHTTPSのWebサーバーに配置してください。
 
+## Android版
+
+### インストール
+
+1. Androidの端末で [GitHub Releases](https://github.com/circleratio/aurora/releases/latest) を開き、`aurora-<版番号>.apk` をダウンロードします
+2. ダウンロードしたファイルを開きます。初回は、ブラウザやファイルアプリに「不明なアプリのインストール」を許可するよう求められます
+3. インストール後は、通信がなくても起動できます
+
+新しい版は、同じ手順で上書きインストールできます。アプリを削除する必要はありません。
+
+Google Playでは配布していません。
+
+### 手元でAPKを作る
+
+```
+npm run android:build
+```
+
+`android/app/build/outputs/apk/release/app-release.apk` が出力されます。署名鍵を指定しない場合はデバッグ鍵で署名されるため、公開用のAPKとは互いに上書きインストールできません。
+
+画面だけを変更した場合は、`npm run android:sync` でスマホ版のビルド結果を `android/` に反映し、Android Studioで `android/` を開いて実行することもできます。
+
+### 公開の手順
+
+`.github/workflows/android.yml` が、pushのたびにAPKを作り、Actionsの成果物として保存します。GitHub Releasesに公開するには、次の準備と手順が必要です。
+
+初回だけ、署名鍵を作ってGitHubに登録します。鍵をなくすと既存のアプリを上書き更新できなくなるため、鍵ファイルとパスワードは安全な場所に保管してください。鍵ファイルはリポジトリに入れないでください。
+
+```
+keytool -genkeypair -keystore aurora-release.jks -alias aurora -keyalg RSA -keysize 4096 -validity 10000
+base64 -w 0 aurora-release.jks   # 出力をANDROID_KEYSTORE_BASE64に登録する
+```
+
+リポジトリの Settings → Secrets and variables → Actions に、次の4つを登録します。
+
+| 名前 | 値 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | 鍵ファイルをBase64にした文字列 |
+| `ANDROID_KEYSTORE_PASSWORD` | 鍵ファイルのパスワード |
+| `ANDROID_KEY_ALIAS` | 鍵の別名（上の例では `aurora`） |
+| `ANDROID_KEY_PASSWORD` | 鍵のパスワード |
+
+公開するときは、`package.json` の `version` を上げてpushした後、同じ版番号のタグをpushします。
+
+```
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+タグと `package.json` の版番号が一致しない場合や、Secretsが登録されていない場合は、公開せずに失敗します。
+
 ## ディレクトリ構成
 
 | 場所 | 内容 |
@@ -79,8 +132,10 @@ npm run dev:mobile -- --host
 | `src/core/` | 共有部（物理計算、状態、図の描画） |
 | `src/web/` | Web版の画面 |
 | `src/mobile/` | スマホ版の画面、オフライン動作、アイコン |
+| `android/` | Android版のネイティブプロジェクト（Capacitor） |
+| `capacitor.config.ts` | Android版の設定 |
 | `tests/` | テスト |
-| `scripts/` | アイコンの生成 |
+| `scripts/` | アイコンの生成（スマホ版、Android版） |
 | `doc/` | 要求仕様、設計、実装計画 |
 
 ## テスト

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as the background of the smartphone app (src/mobile/style.css). -->
+    <color name="app_background">#0B0E17</color>
+</resources>

@@ -11,10 +11,11 @@
 | UI | フレームワークなし（DOM API） | 画面が1つで、状態も少ない |
 | 描画 | 空はCanvas 2D、断面図とグラフはSVG | 下記 |
 | テスト | Vitest | 物理計算を単体で検証できる |
+| Android版 | Capacitor | スマホ版のビルド結果をそのままアプリに同梱できる |
 
 空の描画にWebGLは使わない。空は滑らかなので、低解像度で計算して拡大すれば足りる。計算をTypeScriptだけに置けるため、画面とテストで同じ物理計算を使える。
 
-実行時の依存ライブラリは持たない。Service Workerも自前で用意する。
+実行時の依存ライブラリは持たない。Service Workerも自前で用意する。Capacitorはビルドにだけ使い、画面のJavaScriptからは読み込まない。
 
 ## 2. ディレクトリ構成
 
@@ -24,10 +25,12 @@ aurora/
 ├── tsconfig.json
 ├── vite.config.ts           Web版とスマホ版のビルド設定
 ├── vitest.config.ts         テスト設定
+├── capacitor.config.ts      Android版の設定（アプリID、同梱するフォルダ）
 ├── doc/                     要求仕様、設計、実装計画
 ├── .github/workflows/       テストと公開の自動実行
 ├── scripts/
-│   └── make-icons.mjs       スマホ版のアイコンを生成する
+│   └── make-icons.mjs       スマホ版とAndroid版のアイコンを生成する
+├── android/                 Android版のネイティブプロジェクト（Capacitorが生成）
 ├── src/
 │   ├── core/                Web版とスマホ版の共有部
 │   │   ├── physics/         DOMに依存しない純粋関数だけを置く
@@ -52,6 +55,7 @@ aurora/
 │   │   └── store.ts         状態の保持と再描画の予約
 │   ├── web/                 Web版の画面（index.html、main.ts、style.css）
 │   └── mobile/              スマホ版の画面（同上）
+│       ├── platform.ts      Android版の中で動いているかの判定
 │       ├── sw.js            オフライン動作のService Worker
 │       └── public/          マニフェスト、アイコン
 └── tests/                   src/ と同じ構成
@@ -309,6 +313,35 @@ Web版では、左に操作項目、右に表示を置く。表示は上から�
 - 新しい版は起動時に裏で保存し、アプリを閉じて次に開いたときに切り替える。古い版と新しい版のファイルを混在させないためである
 - 保存したファイルの照合では、サーバーの `Vary` ヘッダーを無視する。無視しないと、`Vary: Origin` を返すサーバーではJavaScriptとCSSが見つからず、オフラインで画面が表示されない
 - Service Workerを使えない環境（HTTPでの接続など）では、オフライン動作だけを省き、ほかの機能は動作させる
+- Android版ではService Workerを登録しない。全ファイルがアプリに同梱されており、登録すると更新後も古い版が1回表示されるためである
+
+### 5.9 Android版
+
+スマホ版のビルド結果（`dist/mobile/`）をCapacitorでアプリに同梱する。画面と動作はスマホ版と同じとし、Android版だけの画面は持たない。
+
+| 項目 | 値 |
+|---|---|
+| アプリID | `io.github.circleratio.aurora` |
+| アプリ名 | オーロラ色シミュレータ |
+| 最低対応版 | Android 8.0（API 26。Capacitor 9の既定値） |
+| 版名 / 版コード | `package.json` の版番号 / `major × 10000 + minor × 100 + patch` |
+| 画面の向き | 縦横とも可 |
+| 権限 | `INTERNET` のみ。Capacitorが同梱ファイルを `https://localhost` として表示するために要求する。外部とは通信しない |
+
+- Android版の中で動いているかは、Capacitorが画面に用意する `window.Capacitor.isNativePlatform()` で判定する。`@capacitor/core` は読み込まない
+- 状態バーとナビゲーションバーは画面に重ねて表示し（`viewport-fit=cover`）、スマホ版と同じ `env(safe-area-inset-*)` で余白を取る。Capacitorの `SystemBars` の既定の処理（`insetsHandling: native`）に任せる
+- 起動画面とアプリの背景はスマホ版の背景色 `#0b0e17` とし、Capacitorの標準画像は使わない
+- アイコンは `scripts/make-icons.mjs` で、スマホ版と同じ絵からアダプティブアイコン（前景と背景色）と、旧形式のアイコンを各解像度で作る
+- `android/` はリポジトリに含める。同梱するWebファイル（`android/app/src/main/assets/public/`）は生成物として含めない
+
+#### 署名
+
+| 状況 | 署名 |
+|---|---|
+| 環境変数 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` がそろっている | 指定の固定鍵 |
+| そろっていない | 手元のデバッグ鍵 |
+
+固定鍵で署名したAPKだけを公開する。鍵が変わると上書き更新ができないため、鍵は利用者がGitHubのSecretsに登録して保持する。
 
 ## 6. 状態と再描画
 
@@ -344,13 +377,24 @@ Web版では、左に操作項目、右に表示を置く。表示は上から�
 | `npm run build:web` / `npm run build:mobile` | 片方だけをビルドする |
 | `npm run preview` / `npm run preview:mobile` | ビルド結果を表示する |
 | `npm run icons` | アイコンを作り直す |
+| `npm run android:sync` | スマホ版をビルドし、`android/` に同梱する |
+| `npm run android:build` | 上記に続けて、`android/app/build/outputs/apk/release/` にAPKを出力する |
 | `npm test` | 単体テストを実行する |
 
 `vite.config.ts` の `base` は `./` とし、任意のパスに配置できるようにする。スマホ版の公開にはHTTPSが必要である。
 
 公開先はGitHub Pagesとする。`main` へのpushを契機に、`.github/workflows/pages.yml` がテストとビルドを行い、Web版をサイトの最上位、スマホ版を `mobile/` に配置する。テストに失敗した場合は公開しない。
 
-バージョンは `package.json` だけで管理する。
+Android版は `.github/workflows/android.yml` で作る。
+
+| 契機 | 処理 |
+|---|---|
+| `main` へのpush、Pull Request | テストの後にAPKを作り、Actionsの成果物として保存する。鍵のSecretsがなければデバッグ鍵で署名する |
+| `v` で始まるタグのpush | タグが `v` + `package.json` の版番号と一致し、鍵のSecretsがそろっている場合だけ、固定鍵で署名したAPKを `aurora-<版番号>.apk` としてGitHub Releasesに公開する。どちらかを満たさない場合は失敗させる |
+
+Secretsは `ANDROID_KEYSTORE_BASE64`（鍵ファイルをBase64にしたもの）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` の4つとする。ビルドにはJava 21とAndroid SDKを使う。
+
+バージョンは `package.json` だけで管理する。Android版の版名と版コードも、`android/app/build.gradle` がビルド時に `package.json` から求める。
 
 ## 10. テスト方針
 
@@ -369,6 +413,7 @@ Web版では、左に操作項目、右に表示を置く。表示は上から�
 | `summary` | 発光強度がすべて0の場合に「見えない」となる |
 | `state` | 範囲外の値とNaNを補正する |
 | `explanation` | 各条件で対応する説明文を選ぶ |
+| `mobile/platform` | `window.Capacitor.isNativePlatform()` が真の場合だけAndroid版と判定する。`Capacitor` がない場合や関数でない場合は偽とする |
 | `mobile/sw` | `Vary` を無視して照合する。画面の移動にはアプリ本体を返す。自分の古い保存領域だけを削除する |
 
 ### 受け入れテスト
