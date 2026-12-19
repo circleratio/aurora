@@ -116,12 +116,16 @@ base64 -w 0 aurora-release.jks   # 出力をANDROID_KEYSTORE_BASE64に登録す�
 | `ANDROID_KEY_ALIAS` | 鍵の別名（上の例では `aurora`） |
 | `ANDROID_KEY_PASSWORD` | 鍵のパスワード |
 
-公開するときは、`package.json` の `version` を上げてpushした後、同じ版番号のタグをpushします。
+公開するときは、`package.json` の `version` を上げてmainにpushした後、同じ版番号のタグを作ります。次のどちらでもかまいません。
 
-```
-git tag v0.3.0
-git push origin v0.3.0
-```
+- コマンドで作る場合:
+
+  ```
+  git tag v0.3.0
+  git push origin v0.3.0
+  ```
+
+- GitHubの画面で作る場合: リポジトリの Releases →「Draft a new release」を開き、「Choose a tag」に `v0.3.0` と入力して「Create new tag」を選び、Target が `main` であることを確かめて「Publish release」を押します。数分後、そのリリースにAPKが追加されます
 
 タグと `package.json` の版番号が一致しない場合や、Secretsが登録されていない場合は、公開せずに失敗します。
 

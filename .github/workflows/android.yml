@@ -86,7 +86,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" out/*.apk --title "$TAG" --generate-notes --verify-tag
+        # The release may already exist when it was made on GitHub, which also creates the tag.
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+          else
+            gh release create "$TAG" out/*.apk --title "$TAG" --generate-notes --verify-tag
+          fi
 
       - if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"

@@ -390,7 +390,7 @@ Android版は `.github/workflows/android.yml` で作る。
 | 契機 | 処理 |
 |---|---|
 | `main` へのpush、Pull Request | テストの後にAPKを作り、Actionsの成果物として保存する。鍵のSecretsがなければデバッグ鍵で署名する |
-| `v` で始まるタグのpush | タグが `v` + `package.json` の版番号と一致し、鍵のSecretsがそろっている場合だけ、固定鍵で署名したAPKを `aurora-<版番号>.apk` としてGitHub Releasesに公開する。どちらかを満たさない場合は失敗させる |
+| `v` で始まるタグのpush | タグが `v` + `package.json` の版番号と一致し、鍵のSecretsがそろっている場合だけ、固定鍵で署名したAPKを `aurora-<版番号>.apk` としてGitHub Releasesに公開する。そのタグのリリースが既にある場合（GitHubの画面でリリースを作り、同時にタグを作った場合）は、そのリリースにAPKを追加する。どちらかを満たさない場合は失敗させる |
 
 `package.json` の版番号が `x.y.z`（数字だけ）の形でない場合は、ビルドせずに失敗させる。版番号はファイル名に使うためである。
 
