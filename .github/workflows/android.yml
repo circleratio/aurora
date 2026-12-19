@@ -55,6 +55,21 @@ jobs:
             exit 1
           fi
 
+      # Name the missing secrets (never their values), so a wrong registration is easy to find.
+      - if: env.HAS_KEY != 'true'
+        env:
+          SET_ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          SET_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          SET_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          SET_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            var="SET_$name"
+            if [ "${!var}" != "true" ]; then
+              echo "::warning::Repository secret $name is not set. The APK is signed with the debug key."
+            fi
+          done
+
       - run: npm ci
       - run: npm test
 
